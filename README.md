@@ -150,3 +150,107 @@ void loop() {
   i = i + 20;
 }
 ```
+
+
+```
+#include "FastLED.h"
+#define PIN_RBGLED 4
+#define NUM_LEDS 1
+CRGB leds[NUM_LEDS];
+
+#define TRIG_PIN 13  
+#define ECHO_PIN 12  
+#define PIN_ITR20001_LEFT   A2
+#define PIN_ITR20001_MIDDLE A1
+#define PIN_ITR20001_RIGHT  A0
+
+// Enable/Disable motor control.
+//  HIGH: motor control enabled
+//  LOW: motor control disabled
+#define PIN_Motor_STBY 3
+
+// Group A Motors (Right Side)
+// PIN_Motor_AIN_1: Digital output. HIGH: Forward, LOW: Backward
+#define PIN_Motor_AIN_1 7
+// PIN_Motor_PWMA: Analog output [0-255]. It provides speed.
+#define PIN_Motor_PWMA 5
+
+// Group B Motors (Left Side)
+// PIN_Motor_BIN_1: Digital output. HIGH: Forward, LOW: Backward
+#define PIN_Motor_BIN_1 8
+// PIN_Motor_PWMB: Analog output [0-255]. It provides speed.
+#define PIN_Motor_PWMB 6
+
+const int UMBRAL = 700;
+const int VEL = 100;
+const int GIRO = 120;
+int ultimo = 0;
+
+float distancia;
+const float V_SOUND_AIR = 0.0343f; // cm/us
+
+float medir(){
+  digitalWrite(TRIG_PIN, HIGH); 
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW); 
+  long duracion = pulseIn(ECHO_PIN, HIGH);
+  distancia = duracion * V_SOUND_AIR / 2.0f;
+  return distancia;
+}
+
+uint32_t Color(uint8_t r, uint8_t g, uint8_t b)
+{
+  return (((uint32_t)r << 16) | ((uint32_t)g << 8) | b);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  digitalWrite(TRIG_PIN, LOW);
+  
+  pinMode(PIN_Motor_STBY, OUTPUT);
+  pinMode(PIN_Motor_AIN_1, OUTPUT);
+  pinMode(PIN_Motor_PWMA, OUTPUT);
+  pinMode(PIN_Motor_BIN_1, OUTPUT);
+  pinMode(PIN_Motor_PWMB, OUTPUT);
+  digitalWrite(PIN_Motor_STBY, HIGH);
+
+  FastLED.addLeds<NEOPIXEL, PIN_RBGLED>(leds, NUM_LEDS);
+  FastLED.setBrightness(20);
+}
+
+void motores(int izq, int der) {
+  digitalWrite(PIN_Motor_BIN_1, izq >= 0 ? HIGH : LOW);
+  analogWrite(PIN_Motor_PWMB, constrain(abs(izq), 0, 255));
+  digitalWrite(PIN_Motor_AIN_1, der >= 0 ? HIGH : LOW);
+  analogWrite(PIN_Motor_PWMA, constrain(abs(der), 0, 255));
+}
+
+void loop() {
+  bool L = analogRead(PIN_ITR20001_LEFT)   > UMBRAL;
+  bool M = analogRead(PIN_ITR20001_MIDDLE) > UMBRAL;
+  bool R = analogRead(PIN_ITR20001_RIGHT)  > UMBRAL;
+
+  if (M && !L && !R) { 
+    motores(VEL, VEL);     
+    FastLED.showColor(Color(0, 255, 0));
+  }
+  else if (L) { 
+    motores(-GIRO, GIRO); 
+    ultimo = -1; 
+    FastLED.showColor(Color(0, 255, 0));
+  }
+  else if (R) { 
+    motores(GIRO, -GIRO);  
+    ultimo = 1;  
+    FastLED.showColor(Color(0, 255, 0));
+  }
+  else { 
+    motores(ultimo * GIRO, -ultimo * GIRO); 
+    FastLED.showColor(Color(255, 0, 0)); 
+  }
+
+  FastLED.show();
+}
+```
