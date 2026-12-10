@@ -13,7 +13,8 @@
 
 
 #include <WiFi.h> //Wifi library
-
+#include <Adafruit_MQTT.h>
+#include <Adafruit_MQTT_Client.h>
 
 // Recommendation. The following information is sensitive. Better
 // if you save those variables in a different header file and make sure that
@@ -25,6 +26,15 @@
 
 //SSID NAME
 const char* ssid = "eduroam"; // eduroam SSID
+
+WiFiClient espClient;
+Adafruit_MQTT_Client mqtt(&espClient, "193.147.79.117", 21883);
+Adafruit_MQTT_Publish pub(&mqtt, "/SETR/2026/4/");
+
+void publicarStartLap() {
+  mqtt.connect();
+  pub.publish("{\"team_name\": \"latZero\", \"id\": \"4\", \"action\": \"START_LAP\"}");
+}
 
 
 void setup() {
@@ -44,12 +54,12 @@ void setup() {
   Serial.println(F("WiFi is connected!"));
   Serial.println(F("IP address set: "));
   Serial.println(WiFi.localIP()); //print LAN IP
+  publicarStartLap();
 }
 
 void loop() {
   yield();
 }
-
 ```
 
 ```
